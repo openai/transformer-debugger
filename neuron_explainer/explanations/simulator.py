@@ -723,7 +723,7 @@ class LogprobFreeExplanationTokenSimulator(NeuronSimulator):
                 .decode("ascii")
             )
         prompt = self.make_simulation_prompt(
-            tokens,
+            cleaned_tokens,
             self.explanation,
         )
         response = await self.client.async_generate(messages=prompt, max_tokens=2000, temperature=0)

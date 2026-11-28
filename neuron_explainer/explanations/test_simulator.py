@@ -1,10 +1,14 @@
 # ruff: noqa: W291
 
+import json
+from typing import Any
+
 from neuron_explainer.explanations.few_shot_examples import FewShotExampleSet
 from neuron_explainer.explanations.prompt_builder import ChatMessage, PromptFormat, Role
 from neuron_explainer.explanations.simulator import (
     ExplanationNeuronSimulator,
     ExplanationTokenByTokenSimulator,
+    LogprobFreeExplanationTokenSimulator,
 )
 
 
@@ -269,3 +273,34 @@ Last token activation, considering the token in the context in which it appeared
         assert actual_message["role"] == expected_message["role"]
         assert actual_message["content"] == expected_message["content"]
     assert prompt == expected_prompt
+
+
+async def test_logprob_free_simulator_prompt_uses_sanitized_tokens() -> None:
+    class RecordingClient:
+        def __init__(self) -> None:
+            self.requests: list[dict[str, Any]] = []
+
+        async def async_generate(self, **kwargs: Any) -> dict:
+            self.requests.append(kwargs)
+            activations = [
+                {"token": "<|not_endoftext|>", "activation": 3},
+                {"token": "caf\\xe9", "activation": 7},
+            ]
+            content = json.dumps({"activations": activations})
+            return {"choices": [{"message": {"content": content}}]}
+
+    client = RecordingClient()
+    simulator = LogprobFreeExplanationTokenSimulator(
+        client=client,  # type: ignore
+        explanation="EXPLANATION",
+    )
+    tokens = ["<|endoftext|>", "café"]
+    result = await simulator.simulate(tokens)
+
+    final_user_message = json.loads(client.requests[0]["messages"][-1]["content"])
+    prompt_tokens = [a["token"] for a in final_user_message["activations"]]
+    assert prompt_tokens == ["<|not_endoftext|>", "caf\\xe9"]
+    assert final_user_message["document"] == "<|not_endoftext|>caf\\xe9"
+    # The result still refers to the original tokens.
+    assert result.tokens == tokens
+    assert result.expected_activations == [3, 7]
