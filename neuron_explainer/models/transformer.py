@@ -192,13 +192,13 @@ def nucleus_sample(logits: Tensor, top_p: float) -> Tensor:
     sorted_probs = torch.softmax(sorted_logits, dim=-1)
     cum_probs = torch.cumsum(sorted_probs, dim=-1)
 
-    # logic to ensure there is always at least one token with nonzero
-    # probability when selecting nucleus.
-    p0 = cum_probs[..., 0]
-    top_p = torch.where(p0 > top_p, p0, top_p)[..., None]
+    # a token is in the nucleus if the tokens ranked above it hold less than top_p of the
+    # probability mass, so the token that crosses top_p is kept (as in the reference above).
+    do_not_sample = (cum_probs - sorted_probs) >= top_p
+    # ensure there is always at least one token with nonzero probability.
+    do_not_sample[..., 0] = False
 
     # sampling
-    do_not_sample = cum_probs > top_p
     sorted_logits = sorted_logits.masked_fill(do_not_sample, float("-inf"))
     dist = Categorical(logits=sorted_logits)
     samples = dist.sample()
