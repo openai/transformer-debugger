@@ -77,7 +77,8 @@ with the following parameters:
 ### Collated activation datasets
 
 Note: collated activation datasets located at `https://openaipublic.blob.core.windows.net/sparse-autoencoder/gpt2-small` are not compatible with Transformer Debugger. Use the following datasets instead:
-`https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2-small/autoencoder_latent/{autoencoder_input}{version}/collated-activations/{layer_index}/{latent_index}.json`
+`https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2_small/autoencoder_latent/{autoencoder_input}{version}/collated-activations/{layer_index}/{latent_index}.json`
+(here `version` is "_v1" for the autoencoders stored without a version suffix)
 
 See [datasets.md](../../datasets.md) for more details.
 
