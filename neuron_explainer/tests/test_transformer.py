@@ -7,6 +7,7 @@ import torch
 from neuron_explainer.models import Transformer
 from neuron_explainer.models.transformer import (
     causal_attn_mask,
+    nucleus_sample,
     prep_input_and_pad,
     prep_pos_from_pad_and_prev_lens,
 )
@@ -102,6 +103,25 @@ def test_sample_utilities():
 
     new_pos_ref = torch.LongTensor([[4], [6], [1]])
     assert_equal(new_pos_ref, new_pos, msg="prep_pos_from_pad_and_prev_lens produced incorrect pos")
+
+
+@pytest.mark.parametrize(
+    "top_p, expected_nucleus",
+    [
+        (0.0, {2}),
+        (0.4, {2}),
+        (0.6, {2, 0}),
+        (0.9, {2, 0, 1}),
+        (1.0, {2, 0, 1}),
+    ],
+)
+def test_nucleus_sample(top_p, expected_nucleus):
+    """The nucleus is the smallest set of top tokens whose total probability reaches top_p."""
+    torch.manual_seed(0)
+    # token 2 has probability 0.5, token 0 has 0.3, token 1 has 0.2
+    logits = torch.tensor([0.3, 0.2, 0.5]).log().repeat(2000, 1)
+    sampled = set(nucleus_sample(logits, top_p).tolist())
+    assert sampled == expected_nucleus
 
 
 @pytest.mark.parametrize("model", REFERENCE_MODELS)
