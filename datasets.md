@@ -14,7 +14,7 @@ The datasets are located at the following paths:
 
 with the following parameters:
 - `layer_index` is in range(12)
-- `neuron_index` is in range(3084)
+- `neuron_index` is in range(3072)
 - `head_index` is in range(12)
 
 
@@ -24,11 +24,11 @@ MLP autoencoders were trained either on the MLP neurons (after the activation fu
 
 The datasets are located at the following paths:
 
-> - MLP latents: `https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2-small/autoencoder_latent/{autoencoder_input}{version}/collated-activations/{layer_index}/{latent_index}.pt`
+> - MLP latents: `https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2_small/autoencoder_latent/{autoencoder_input}{version}/collated-activations/{layer_index}/{latent_index}.json`
 
 with the following parameters:
 - `autoencoder_input` is in ["mlp_post_act", "resid_delta_mlp"]
-- `version` is in ["", "_v4"]. (The `_v4` versions use slightly different hyperparameters, and should be preferred.)
+- `version` is in ["_v1", "_v4"]. (The `_v4` versions use slightly different hyperparameters, and should be preferred. The `_v1` datasets correspond to the autoencoders stored without a version suffix.)
 - `layer_index` is in range(12)
 - `latent_index` is in range(32768)
 
@@ -38,12 +38,12 @@ Attention autoencoders were trained on the attention-layer output that is writte
 
 The datasets are located at the following paths:
 
-> - Attention latents (by token): `https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2-small/autoencoder_latent/resid_delta_attn_v4/collated-activations/{layer_index}/{latent_index}.pt`
-> - Attention latents (by token pair): `https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2-small/autoencoder_latent/resid_delta_attn_v4/collated-activations-by-token-pair/{layer_index}/{latent_index}.pt`
+> - Attention latents (by token): `https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2_small/autoencoder_latent/resid_delta_attn_v4/collated-activations/{layer_index}/{latent_index}.json`
+> - Attention latents (by token pair): `https://openaipublic.blob.core.windows.net/neuron-explainer/gpt2_small/autoencoder_latent/resid_delta_attn_v4/collated-activations-by-token-pair/{layer_index}/{latent_index}.json`
 
 with the following parameters:
 - `layer_index` is in range(12)
-- `latent_index` is in range(10240)
+- `latent_index` is in range(32768) for the by-token dataset, and in range(10240) for the by-token-pair dataset (which covers only the first 10240 latents)
 
 
 
