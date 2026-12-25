@@ -29,11 +29,26 @@ def flatten_list(list_of_lists: Sequence[Sequence[Any]]) -> list[Any]:
     return [item for sublist in list_of_lists for item in sublist]
 
 
+def _validated_activation_arrays(
+    real_activations: Sequence[float] | np.ndarray,
+    predicted_activations: Sequence[float] | np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    real = np.asarray(real_activations)
+    predicted = np.asarray(predicted_activations)
+    if real.ndim != 1 or real.shape != predicted.shape:
+        raise ValueError(
+            "Real and predicted activations must be one-dimensional and have the same length, "
+            f"got shapes {real.shape} and {predicted.shape}."
+        )
+    return real, predicted
+
+
 def correlation_score(
     real_activations: Sequence[float] | np.ndarray,
     predicted_activations: Sequence[float] | np.ndarray,
 ) -> float:
-    score = np.corrcoef(real_activations, predicted_activations)[0, 1]
+    real, predicted = _validated_activation_arrays(real_activations, predicted_activations)
+    score = np.corrcoef(real, predicted)[0, 1]
     if np.isnan(score):
         return 0.0
     return score
@@ -51,22 +66,16 @@ def rsquared_score_from_sequences(
     real_activations: Sequence[float] | np.ndarray,
     predicted_activations: Sequence[float] | np.ndarray,
 ) -> float:
-    return float(
-        1
-        - np.mean(np.square(np.array(real_activations) - np.array(predicted_activations)))
-        / np.mean(np.square(np.array(real_activations)))
-    )
+    real, predicted = _validated_activation_arrays(real_activations, predicted_activations)
+    return float(1 - np.mean(np.square(real - predicted)) / np.mean(np.square(real)))
 
 
 def absolute_dev_explained_score_from_sequences(
     real_activations: Sequence[float] | np.ndarray,
     predicted_activations: Sequence[float] | np.ndarray,
 ) -> float:
-    return float(
-        1
-        - np.mean(np.abs(np.array(real_activations) - np.array(predicted_activations)))
-        / np.mean(np.abs(np.array(real_activations)))
-    )
+    real, predicted = _validated_activation_arrays(real_activations, predicted_activations)
+    return float(1 - np.mean(np.abs(real - predicted)) / np.mean(np.abs(real)))
 
 
 async def make_uncalibrated_explanation_simulator(
@@ -131,11 +140,14 @@ def aggregate_scored_sequence_simulations(
     """
     all_true_activations: list[float] = []
     all_expected_values: list[float] = []
-    for scored_sequence_simulation in scored_sequence_simulations:
-        all_true_activations.extend(scored_sequence_simulation.true_activations or [])
-        all_expected_values.extend(
-            scored_sequence_simulation.sequence_simulation.expected_activations
+    for sequence in scored_sequence_simulations:
+        # Length mismatches can cancel out when sequences are concatenated.
+        real, predicted = _validated_activation_arrays(
+            sequence.true_activations if sequence.true_activations is not None else [],
+            sequence.sequence_simulation.expected_activations,
         )
+        all_true_activations.extend(real)
+        all_expected_values.extend(predicted)
     ev_correlation_score = (
         correlation_score(all_true_activations, all_expected_values)
         if len(all_true_activations) > 0
